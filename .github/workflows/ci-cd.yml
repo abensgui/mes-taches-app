@@ -1,0 +1,140 @@
+# Build → tests → déploiement de l'app Mes tâches.
+# 1. tests       : récupère le dépôt de tests (mes-taches-tests) et lance tous les tests Playwright
+#                  sur cette version de l'app servie en local.
+# 2. deploiement : seulement si les tests passent, et seulement sur main → GitHub Pages.
+# 3. tests-apres-deploiement : lance le workflow « Tests » du dépôt mes-taches-tests sur le site
+#                  déployé, attend son résultat et échoue s'il échoue.
+#                  Demande le secret TESTS_TRIGGER_TOKEN (jeton GitHub « Actions : lecture et écriture »
+#                  sur le dépôt de tests).
+# Dépôt de tests : variable TESTS_REPO (owner/nom), sinon <même propriétaire>/mes-taches-tests.
+name: CI-CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-cd-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TESTS_REPO: ${{ vars.TESTS_REPO || format('{0}/mes-taches-tests', github.repository_owner) }}
+
+jobs:
+  tests:
+    name: Tests Playwright
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Récupérer l'app
+        uses: actions/checkout@v4
+        with:
+          path: app
+
+      - name: Récupérer les tests
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.TESTS_REPO }}
+          path: tests
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tests/package-lock.json
+
+      - name: Installer les dépendances des tests
+        working-directory: tests
+        run: npm ci
+
+      - name: Installer Chromium
+        working-directory: tests
+        run: npx playwright install --with-deps chromium
+
+      - name: Tests (tous)
+        working-directory: tests
+        run: npx playwright test
+        env:
+          CI: "true"
+          TEST_ENV: ci
+          APP_DIR: ${{ github.workspace }}/app
+          APP_SHA: ${{ github.sha }}
+
+      - name: Rapport Playwright
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapport-playwright
+          path: |
+            tests/playwright-report/
+            tests/results/
+          retention-days: 14
+
+  deploiement:
+    name: Déploiement GitHub Pages
+    needs: tests
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploiement.outputs.page_url }}
+    outputs:
+      url: ${{ steps.deploiement.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+
+      - id: deploiement
+        uses: actions/deploy-pages@v4
+
+  tests-apres-deploiement:
+    name: Tests sur le site déployé (dépôt de tests)
+    needs: deploiement
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      GH_TOKEN: ${{ secrets.TESTS_TRIGGER_TOKEN }}
+      URL_DEPLOYEE: ${{ needs.deploiement.outputs.url }}
+    steps:
+      - name: Vérifier le jeton
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::Secret TESTS_TRIGGER_TOKEN manquant dans ce dépôt (voir README, étape « jeton »)."
+            exit 1
+          fi
+
+      - name: Lancer le workflow Tests de ${{ env.TESTS_REPO }}
+        run: |
+          debut=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          gh workflow run tests.yml -R "$TESTS_REPO" -f base_url="$URL_DEPLOYEE" -f app_sha="$GITHUB_SHA"
+          echo "Lancé sur $URL_DEPLOYEE"
+
+          # Retrouver le run qui vient d'être lancé (jusqu'à 2 minutes).
+          id=""
+          for i in $(seq 1 24); do
+            id=$(gh run list -R "$TESTS_REPO" --workflow tests.yml --event workflow_dispatch --limit 5 \
+                 --json databaseId,createdAt --jq "[.[] | select(.createdAt >= \"$debut\")] | last | .databaseId // empty")
+            if [ -n "$id" ]; then break; fi
+            sleep 5
+          done
+          if [ -z "$id" ]; then echo "::error::Run du dépôt de tests introuvable."; exit 1; fi
+
+          echo "Run : https://github.com/$TESTS_REPO/actions/runs/$id"
+          echo "### Tests après déploiement" >> "$GITHUB_STEP_SUMMARY"
+          echo "Site : $URL_DEPLOYEE — run : https://github.com/$TESTS_REPO/actions/runs/$id" >> "$GITHUB_STEP_SUMMARY"
+
+          # Attendre la fin ; échoue si les tests échouent.
+          gh run watch "$id" -R "$TESTS_REPO" --exit-status --interval 15

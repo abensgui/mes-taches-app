@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mes tâches</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="carte">
+    <h1>Mes tâches</h1>
+
+    <form id="formulaire" novalidate>
+      <label for="nouvelle-tache">Nouvelle tâche</label>
+      <div class="ligne">
+        <input id="nouvelle-tache" name="nouvelle-tache" type="text" autocomplete="off"
+               placeholder="Ex. : Acheter du pain" aria-describedby="erreur">
+        <button type="submit">Ajouter</button>
+      </div>
+      <p id="erreur" class="erreur" role="alert"></p>
+    </form>
+
+    <div class="filtres" role="group" aria-label="Filtrer les tâches">
+      <button type="button" data-filtre="toutes" aria-pressed="true">Toutes</button>
+      <button type="button" data-filtre="a-faire" aria-pressed="false">À faire</button>
+      <button type="button" data-filtre="terminees" aria-pressed="false">Terminées</button>
+    </div>
+
+    <ul id="liste" aria-label="Liste des tâches"></ul>
+    <p id="vide" class="vide">Aucune tâche pour l'instant.</p>
+
+    <p id="compteur" class="compteur" aria-live="polite" data-testid="compteur"></p>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
