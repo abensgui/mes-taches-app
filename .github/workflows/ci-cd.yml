@@ -25,7 +25,7 @@ env:
 
 jobs:
   tests:
-    name: Tests Playwright
+    name: Tests Cucumber (Playwright)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -54,21 +54,29 @@ jobs:
         working-directory: tests
         run: npx playwright install --with-deps chromium
 
-      - name: Tests (tous)
+      - name: Scénarios Cucumber (tous)
         working-directory: tests
-        run: npx playwright test
+        run: |
+          npx bddgen
+          npx playwright test
         env:
           CI: "true"
           TEST_ENV: ci
           APP_DIR: ${{ github.workspace }}/app
           APP_SHA: ${{ github.sha }}
 
-      - name: Rapport Playwright
+      - name: Générer le rapport Allure
+        if: ${{ !cancelled() }}
+        working-directory: tests
+        run: npx allure generate allure-results --clean
+
+      - name: Rapports Allure et Playwright
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
-          name: rapport-playwright
+          name: rapports-avant-deploiement
           path: |
+            tests/allure-report/
             tests/playwright-report/
             tests/results/
           retention-days: 14
@@ -120,9 +128,10 @@ jobs:
       - name: Installer Chromium
         run: npx playwright install --with-deps chromium
 
-      - name: Tests (tous) sur le site déployé
+      - name: Scénarios Cucumber (tous) sur le site déployé
         run: |
           echo "Cible : $BASE_URL"
+          npx bddgen
           npx playwright test
         env:
           CI: "true"
@@ -136,12 +145,17 @@ jobs:
           echo "### Tests après déploiement" >> "$GITHUB_STEP_SUMMARY"
           echo "Site testé : ${{ needs.deploiement.outputs.url }} — dépôt de tests : $TESTS_REPO" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Rapport Playwright
+      - name: Générer le rapport Allure
+        if: ${{ !cancelled() }}
+        run: npx allure generate allure-results --clean
+
+      - name: Rapports Allure et Playwright
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
-          name: rapport-apres-deploiement
+          name: rapports-apres-deploiement
           path: |
+            allure-report/
             playwright-report/
             results/
           retention-days: 14

@@ -3,34 +3,70 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Mes tâches</title>
+  <title>Tableau des tâches QA</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main class="carte">
-    <h1>Mes tâches</h1>
-
-    <form id="formulaire" novalidate>
-      <label for="nouvelle-tache">Nouvelle tâche</label>
+  <!-- Écran 1 : connexion / création de compte -->
+  <main id="ecran-connexion" class="carte connexion">
+    <h1>Tableau des tâches QA</h1>
+    <form id="form-connexion" novalidate>
+      <label for="nom-utilisateur">Nom d'utilisateur</label>
+      <input id="nom-utilisateur" type="text" autocomplete="username" maxlength="40">
+      <p class="aide">3 à 20 caractères : lettres, chiffres, point, tiret ou tiret bas.</p>
       <div class="ligne">
-        <input id="nouvelle-tache" name="nouvelle-tache" type="text" autocomplete="off"
-               placeholder="Ex. : Acheter du pain" aria-describedby="erreur">
-        <button type="submit">Ajouter</button>
+        <button type="submit" class="principal">Se connecter</button>
+        <button type="button" id="creer-compte" class="secondaire">Créer un compte</button>
       </div>
-      <p id="erreur" class="erreur" role="alert"></p>
+      <p id="erreur-connexion" class="erreur" role="alert"></p>
     </form>
-
-    <div class="filtres" role="group" aria-label="Filtrer les tâches">
-      <button type="button" data-filtre="toutes" aria-pressed="true">Toutes</button>
-      <button type="button" data-filtre="a-faire" aria-pressed="false">À faire</button>
-      <button type="button" data-filtre="terminees" aria-pressed="false">Terminées</button>
-    </div>
-
-    <ul id="liste" aria-label="Liste des tâches"></ul>
-    <p id="vide" class="vide">Aucune tâche pour l'instant.</p>
-
-    <p id="compteur" class="compteur" aria-live="polite" data-testid="compteur"></p>
   </main>
+
+  <!-- Écran 2 : tableau des tâches -->
+  <div id="ecran-tableau" class="tableau" hidden>
+    <header class="entete">
+      <h1>Tableau des tâches QA</h1>
+      <p class="session">Connecté en tant que <strong id="utilisateur-courant" data-testid="utilisateur-courant"></strong></p>
+      <button type="button" id="deconnexion" class="secondaire">Se déconnecter</button>
+    </header>
+
+    <main>
+      <section class="carte" aria-labelledby="titre-nouvelle">
+        <h2 id="titre-nouvelle">Nouvelle tâche</h2>
+        <form id="form-tache" novalidate>
+          <div class="champs">
+            <div class="champ large">
+              <label for="titre-tache">Titre</label>
+              <input id="titre-tache" type="text" maxlength="200">
+            </div>
+            <div class="champ">
+              <label for="debut-tache">Début</label>
+              <input id="debut-tache" type="datetime-local">
+            </div>
+            <div class="champ">
+              <label for="fin-tache">Fin</label>
+              <input id="fin-tache" type="datetime-local">
+            </div>
+            <button type="submit" class="principal">Ajouter la tâche</button>
+          </div>
+          <p id="erreur-tache" class="erreur" role="alert"></p>
+        </form>
+      </section>
+
+      <div class="colonnes">
+        <section class="colonne" aria-labelledby="titre-en-cours">
+          <h2 id="titre-en-cours">En cours <span class="nombre" data-testid="nombre-en-cours">0</span></h2>
+          <ul id="liste-en-cours" aria-label="Tâches en cours"></ul>
+          <p class="vide" data-vide="en-cours">Aucune tâche en cours.</p>
+        </section>
+        <section class="colonne" aria-labelledby="titre-terminees">
+          <h2 id="titre-terminees">Terminées <span class="nombre" data-testid="nombre-terminees">0</span></h2>
+          <ul id="liste-terminees" aria-label="Tâches terminées"></ul>
+          <p class="vide" data-vide="terminees">Aucune tâche terminée.</p>
+        </section>
+      </div>
+    </main>
+  </div>
 
   <script src="app.js"></script>
 </body>
