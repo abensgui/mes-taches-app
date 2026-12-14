@@ -1,10 +1,10 @@
-# Build → tests → déploiement de l'app Mes tâches.
-# 1. tests       : récupère le dépôt de tests (mes-taches-tests) et lance tous les tests Playwright
-#                  sur cette version de l'app servie en local.
-# 2. deploiement : seulement si les tests passent, et seulement sur main → GitHub Pages.
-# 3. tests-apres-deploiement : récupère à nouveau le dépôt de tests et lance les 14 tests
-#                  sur le site déployé (BASE_URL). Aucun jeton ni secret : le dépôt de tests est public.
-# Dépôt de tests : variable TESTS_REPO (owner/nom), sinon <même propriétaire>/mes-taches-tests.
+# Tests → déploiement → tests sur le site déployé, pour le Tableau des tâches QA.
+# 1. tests                   : appelle le workflow tester-app.yml du dépôt mes-taches-tests,
+#                              sur cette version de l'app (servie en local).
+# 2. deploiement             : seulement si les tests passent, et seulement sur main → GitHub Pages.
+# 3. tests-apres-deploiement : appelle le même workflow, sur le site déployé (base_url).
+# Aucun jeton ni secret : le dépôt de tests est public.
+# L'adresse après « uses: » doit être écrite en entier : GitHub n'y accepte pas de variable.
 name: CI-CD
 
 on:
@@ -20,66 +20,12 @@ concurrency:
   group: ci-cd-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  TESTS_REPO: ${{ vars.TESTS_REPO || format('{0}/mes-taches-tests', github.repository_owner) }}
-
 jobs:
   tests:
-    name: Tests Cucumber (Playwright)
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - name: Récupérer l'app
-        uses: actions/checkout@v4
-        with:
-          path: app
-
-      - name: Récupérer les tests
-        uses: actions/checkout@v4
-        with:
-          repository: ${{ env.TESTS_REPO }}
-          path: tests
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: tests/package-lock.json
-
-      - name: Installer les dépendances des tests
-        working-directory: tests
-        run: npm ci
-
-      - name: Installer Chromium
-        working-directory: tests
-        run: npx playwright install --with-deps chromium
-
-      - name: Scénarios Cucumber (tous)
-        working-directory: tests
-        run: |
-          npx bddgen
-          npx playwright test
-        env:
-          CI: "true"
-          TEST_ENV: ci
-          APP_DIR: ${{ github.workspace }}/app
-          APP_SHA: ${{ github.sha }}
-
-      - name: Générer le rapport Allure
-        if: ${{ !cancelled() }}
-        working-directory: tests
-        run: npx allure generate allure-results --clean
-
-      - name: Rapports Allure et Playwright
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: rapports-avant-deploiement
-          path: |
-            tests/allure-report/
-            tests/playwright-report/
-            tests/results/
-          retention-days: 14
+    name: Tests avant déploiement
+    uses: abensgui/mes-taches-tests/.github/workflows/tester-app.yml@main
+    with:
+      nom_rapport: rapports-avant-deploiement
 
   deploiement:
     name: Déploiement GitHub Pages
@@ -87,6 +33,7 @@ jobs:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
+      contents: read
       pages: write
       id-token: write
     environment:
@@ -107,55 +54,9 @@ jobs:
         uses: actions/deploy-pages@v4
 
   tests-apres-deploiement:
-    name: Tests sur le site déployé (dépôt de tests)
+    name: Tests sur le site déployé
     needs: deploiement
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - name: Récupérer les tests (${{ env.TESTS_REPO }})
-        uses: actions/checkout@v4
-        with:
-          repository: ${{ env.TESTS_REPO }}
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-
-      - name: Installer les dépendances des tests
-        run: npm ci
-
-      - name: Installer Chromium
-        run: npx playwright install --with-deps chromium
-
-      - name: Scénarios Cucumber (tous) sur le site déployé
-        run: |
-          echo "Cible : $BASE_URL"
-          npx bddgen
-          npx playwright test
-        env:
-          CI: "true"
-          TEST_ENV: production
-          BASE_URL: ${{ needs.deploiement.outputs.url }}
-          APP_SHA: ${{ github.sha }}
-
-      - name: Résumé
-        if: ${{ !cancelled() }}
-        run: |
-          echo "### Tests après déploiement" >> "$GITHUB_STEP_SUMMARY"
-          echo "Site testé : ${{ needs.deploiement.outputs.url }} — dépôt de tests : $TESTS_REPO" >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Générer le rapport Allure
-        if: ${{ !cancelled() }}
-        run: npx allure generate allure-results --clean
-
-      - name: Rapports Allure et Playwright
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: rapports-apres-deploiement
-          path: |
-            allure-report/
-            playwright-report/
-            results/
-          retention-days: 14
+    uses: abensgui/mes-taches-tests/.github/workflows/tester-app.yml@main
+    with:
+      base_url: ${{ needs.deploiement.outputs.url }}
+      nom_rapport: rapports-apres-deploiement
