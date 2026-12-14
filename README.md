@@ -31,10 +31,10 @@ node scripts/serveur.mjs      # http://127.0.0.1:4173
 
 À chaque push sur `main`, ou avec « Run workflow » dans l'onglet Actions :
 
-1. **Tests avant déploiement** : appelle le workflow `tester-app.yml` du dépôt `mes-taches-tests`, qui lance tous les scénarios sur cette version de l'app.
+1. **Tests Cucumber** : récupère `mes-taches-tests` et lance tous les scénarios sur cette version de l'app.
 2. **Déploiement GitHub Pages** : seulement si l'étape 1 réussit.
-3. **Tests sur le site déployé** : appelle le même workflow avec l'URL publiée (`base_url`). Le pipeline échoue si un scénario échoue.
+3. **Tests après déploiement** : relance tous les scénarios sur l'URL publiée. Le pipeline échoue si un scénario échoue.
 
 Rapports Allure et Playwright en artefacts des étapes 1 et 3. Sur une pull request : seulement l'étape 1.
 
-Aucun secret n'est nécessaire : le dépôt de tests est public. Son adresse est écrite en entier dans `ci-cd.yml` (`uses: abensgui/mes-taches-tests/...@main`), car GitHub n'accepte pas de variable à cet endroit.
+Aucun secret n'est nécessaire : le dépôt de tests est public. Dépôt de tests par défaut : `<même propriétaire>/mes-taches-tests` (sinon variable de dépôt `TESTS_REPO`, format `propriétaire/nom`).
