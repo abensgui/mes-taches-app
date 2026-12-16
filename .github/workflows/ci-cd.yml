@@ -44,18 +44,18 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: tests/package-lock.json
+          cache-dependency-path: tests/automation-tests-ui-playwright/package-lock.json
 
       - name: Installer les dépendances des tests
-        working-directory: tests
+        working-directory: tests/automation-tests-ui-playwright
         run: npm ci
 
       - name: Installer Chromium
-        working-directory: tests
+        working-directory: tests/automation-tests-ui-playwright
         run: npx playwright install --with-deps chromium
 
       - name: Scénarios Cucumber (tous)
-        working-directory: tests
+        working-directory: tests/automation-tests-ui-playwright
         run: |
           npx bddgen
           npx playwright test
@@ -67,7 +67,7 @@ jobs:
 
       - name: Générer le rapport Allure
         if: ${{ !cancelled() }}
-        working-directory: tests
+        working-directory: tests/automation-tests-ui-playwright
         run: npx allure generate allure-results --clean
 
       - name: Rapports Allure et Playwright
@@ -76,9 +76,9 @@ jobs:
         with:
           name: rapports-avant-deploiement
           path: |
-            tests/allure-report/
-            tests/playwright-report/
-            tests/results/
+            tests/automation-tests-ui-playwright/allure-report/
+            tests/automation-tests-ui-playwright/playwright-report/
+            tests/automation-tests-ui-playwright/results/
           retention-days: 14
 
   deploiement:
@@ -111,6 +111,9 @@ jobs:
     needs: deploiement
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: automation-tests-ui-playwright
     steps:
       - name: Récupérer les tests (${{ env.TESTS_REPO }})
         uses: actions/checkout@v4
@@ -121,6 +124,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
+          cache-dependency-path: automation-tests-ui-playwright/package-lock.json
 
       - name: Installer les dépendances des tests
         run: npm ci
@@ -155,7 +159,7 @@ jobs:
         with:
           name: rapports-apres-deploiement
           path: |
-            allure-report/
-            playwright-report/
-            results/
+            automation-tests-ui-playwright/allure-report/
+            automation-tests-ui-playwright/playwright-report/
+            automation-tests-ui-playwright/results/
           retention-days: 14

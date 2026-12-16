@@ -7,7 +7,7 @@ Petite application web (HTML, CSS, JavaScript, sans framework) pour une équipe 
 - **Tâche** : titre, auteur (le QA connecté), date et heure de début, date et heure de fin. Tout le monde peut changer son statut ; seul l'auteur peut la supprimer.
 - **Commentaires** : n'importe quel QA peut commenter n'importe quelle tâche ; chaque commentaire est signé.
 
-Les tests automatisés (Cucumber + Playwright, rapport Allure) sont dans un dépôt séparé : **mes-taches-tests**.
+Les tests automatisés (Cucumber + Playwright, rapport Allure) sont dans un dépôt séparé : **mes-taches-tests**, dossier `automation-tests-ui-playwright/`.
 
 ## Limites (à connaître)
 
