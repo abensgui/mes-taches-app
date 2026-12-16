@@ -1,10 +1,10 @@
 # Tests → déploiement → tests sur le site déployé, pour le Tableau des tâches QA.
-# 1. tests       : récupère le dépôt de tests (mes-taches-tests) et lance tous les scénarios Cucumber
+# 1. tests       : récupère le dépôt de tests (automation-tests-mes-taches) et lance tous les scénarios Cucumber
 #                  sur cette version de l'app servie en local.
 # 2. deploiement : seulement si les tests passent, et seulement sur main → GitHub Pages.
 # 3. tests-apres-deploiement : récupère à nouveau le dépôt de tests et lance tous les scénarios
 #                  sur le site déployé (BASE_URL). Aucun jeton ni secret : le dépôt de tests est public.
-# Dépôt de tests : variable TESTS_REPO (owner/nom), sinon <même propriétaire>/mes-taches-tests.
+# Dépôt de tests : variable TESTS_REPO (owner/nom), sinon <même propriétaire>/automation-tests-mes-taches.
 name: CI-CD
 
 on:
@@ -21,7 +21,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  TESTS_REPO: ${{ vars.TESTS_REPO || format('{0}/mes-taches-tests', github.repository_owner) }}
+  TESTS_REPO: ${{ vars.TESTS_REPO || format('{0}/automation-tests-mes-taches', github.repository_owner) }}
 
 jobs:
   tests:
@@ -44,18 +44,18 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: tests/automation-tests-ui-playwright/package-lock.json
+          cache-dependency-path: tests/tests-ui-playwright/package-lock.json
 
       - name: Installer les dépendances des tests
-        working-directory: tests/automation-tests-ui-playwright
+        working-directory: tests/tests-ui-playwright
         run: npm ci
 
       - name: Installer Chromium
-        working-directory: tests/automation-tests-ui-playwright
+        working-directory: tests/tests-ui-playwright
         run: npx playwright install --with-deps chromium
 
       - name: Scénarios Cucumber (tous)
-        working-directory: tests/automation-tests-ui-playwright
+        working-directory: tests/tests-ui-playwright
         run: |
           npx bddgen
           npx playwright test
@@ -67,7 +67,7 @@ jobs:
 
       - name: Générer le rapport Allure
         if: ${{ !cancelled() }}
-        working-directory: tests/automation-tests-ui-playwright
+        working-directory: tests/tests-ui-playwright
         run: npx allure generate allure-results --clean
 
       - name: Rapports Allure et Playwright
@@ -76,9 +76,9 @@ jobs:
         with:
           name: rapports-avant-deploiement
           path: |
-            tests/automation-tests-ui-playwright/allure-report/
-            tests/automation-tests-ui-playwright/playwright-report/
-            tests/automation-tests-ui-playwright/results/
+            tests/tests-ui-playwright/allure-report/
+            tests/tests-ui-playwright/playwright-report/
+            tests/tests-ui-playwright/results/
           retention-days: 14
 
   deploiement:
@@ -113,7 +113,7 @@ jobs:
     timeout-minutes: 15
     defaults:
       run:
-        working-directory: automation-tests-ui-playwright
+        working-directory: tests-ui-playwright
     steps:
       - name: Récupérer les tests (${{ env.TESTS_REPO }})
         uses: actions/checkout@v4
@@ -124,7 +124,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: automation-tests-ui-playwright/package-lock.json
+          cache-dependency-path: tests-ui-playwright/package-lock.json
 
       - name: Installer les dépendances des tests
         run: npm ci
@@ -159,7 +159,7 @@ jobs:
         with:
           name: rapports-apres-deploiement
           path: |
-            automation-tests-ui-playwright/allure-report/
-            automation-tests-ui-playwright/playwright-report/
-            automation-tests-ui-playwright/results/
+            tests-ui-playwright/allure-report/
+            tests-ui-playwright/playwright-report/
+            tests-ui-playwright/results/
           retention-days: 14

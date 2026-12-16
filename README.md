@@ -7,7 +7,7 @@ Petite application web (HTML, CSS, JavaScript, sans framework) pour une équipe 
 - **Tâche** : titre, auteur (le QA connecté), date et heure de début, date et heure de fin. Tout le monde peut changer son statut ; seul l'auteur peut la supprimer.
 - **Commentaires** : n'importe quel QA peut commenter n'importe quelle tâche ; chaque commentaire est signé.
 
-Les tests automatisés (Cucumber + Playwright, rapport Allure) sont dans un dépôt séparé : **mes-taches-tests**, dossier `automation-tests-ui-playwright/`.
+Les tests automatisés (Cucumber + Playwright, rapport Allure) sont dans un dépôt séparé : **automation-tests-mes-taches**, dossier `tests-ui-playwright/`.
 
 ## Limites (à connaître)
 
@@ -31,10 +31,10 @@ node scripts/serveur.mjs      # http://127.0.0.1:4173
 
 À chaque push sur `main`, ou avec « Run workflow » dans l'onglet Actions :
 
-1. **Tests Cucumber** : récupère `mes-taches-tests` et lance tous les scénarios sur cette version de l'app.
+1. **Tests Cucumber** : récupère `automation-tests-mes-taches` et lance tous les scénarios sur cette version de l'app.
 2. **Déploiement GitHub Pages** : seulement si l'étape 1 réussit.
 3. **Tests après déploiement** : relance tous les scénarios sur l'URL publiée. Le pipeline échoue si un scénario échoue.
 
 Rapports Allure et Playwright en artefacts des étapes 1 et 3. Sur une pull request : seulement l'étape 1.
 
-Aucun secret n'est nécessaire : le dépôt de tests est public. Dépôt de tests par défaut : `<même propriétaire>/mes-taches-tests` (sinon variable de dépôt `TESTS_REPO`, format `propriétaire/nom`).
+Aucun secret n'est nécessaire : le dépôt de tests est public. Dépôt de tests par défaut : `<même propriétaire>/automation-tests-mes-taches` (sinon variable de dépôt `TESTS_REPO`, format `propriétaire/nom`).
